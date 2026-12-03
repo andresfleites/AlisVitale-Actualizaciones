@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      RELEASE_PUBLIC_MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhs2/qUexUmSuyBMF7OEs8jCK+PilWgGNW2ihILnpNOMVmCAywTqyWKfJDmXSicqHEbP0GCMYaOx5Nv8JtsOMkfVw97Yti1uTisw45+toCk7chJQgHI1YXp+df6JeOZf8lAyd/vory0V0CmchxjdBcXc0jUry0mzW9sVcxxOeT5PFeidpbAOLRTsfveYEKSsfACwzeSQIy7biAhDskjJUf2PVtNhqJNlnOgiGIq5+VBH7rkjxoqhuGpmthiwEKiN3/wn+jsqbx58eh7OJte8gs+Y0h24vGvTwzP6A6xUhw/hrGRcM0akHLNwvry0IC8SSxfHMh3Z4l2Uy25ZlUFlQxmP6lK/ZjaY75s+x03xy139yVvVJQTf5A0vQtWtKmJeDI8+rGgjW6nYQ05uljcuqPakE5oJoaES4vU5givskEpH1X+JRBBt+7s95teroRAs8sECU5NpFpEKX8ouiE+hfWcZyY2d5dmtNomR8lNZdO6TeKt3JViIapNVoAwrYtJKpAgMBAAE=: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhs2/qUexUmSuyBMF7OEs8jCK+PilWgGNW2ihILnpNOMVmCAywTqyWKfJDmXSicqHEbP0GCMYaOx5Nv8JtsOMkfVw97Yti1uTisw45+toCk7chJQgHI1YXp+df6JeOZf8lAyd/vory0V0CmchxjdBcXc0jUry0mzW9sVcxxOeT5PFeidpbAOLRTsfveYEKSsfACwzeSQIy7biAhDskjJUf2PVtNhqJNlnOgiGIq5+VBH7rkjxoqhuGpmthiwEKiN3/wn+jsqbx58eh7OJte8gs+Y0h24vGvTwzP6A6xUhw/hrGRcM0akHLNwvry0IC8SSxfHMh3Z4l2Uy25ZlUFlQxmP6lK/ZjaY75s+x03xy139yVvVJQTf5A0vQtWtKmJeDI8+rGgjW6nYQ05uljcuqPakE5oJoaES4vU5givskEpH1X+JRBBt+7s95teroRAs8sECU5NpFpEKX8ouiE+hfWcZyY2d5dmtNomR8lNZdO6TeKt3JViIapNVoAwrYtJKpAgMBAAE=
+      RELEASE_PUBLIC_KEY_DER: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhs2/qUexUmSuyBMF7OEs8jCK+PilWgGNW2ihILnpNOMVmCAywTqyWKfJDmXSicqHEbP0GCMYaOx5Nv8JtsOMkfVw97Yti1uTisw45+toCk7chJQgHI1YXp+df6JeOZf8lAyd/vory0V0CmchxjdBcXc0jUry0mzW9sVcxxOeT5PFeidpbAOLRTsfveYEKSsfACwzeSQIy7biAhDskjJUf2PVtNhqJNlnOgiGIq5+VBH7rkjxoqhuGpmthiwEKiN3/wn+jsqbx58eh7OJte8gs+Y0h24vGvTwzP6A6xUhw/hrGRcM0akHLNwvry0IC8SSxfHMh3Z4l2Uy25ZlUFlQxmP6lK/ZjaY75s+x03xy139yVvVJQTf5A0vQtWtKmJeDI8+rGgjW6nYQ05uljcuqPakE5oJoaES4vU5givskEpH1X+JRBBt+7s95teroRAs8sECU5NpFpEKX8ouiE+hfWcZyY2d5dmtNomR8lNZdO6TeKt3JViIapNVoAwrYtJKpAgMBAAE=
     steps:
       - name: Verificar firma y paquetes; activar canal
         shell: bash
@@ -63,4 +63,3 @@ jobs:
           if sha:body['sha']=sha
           api('PUT',body);print('Canal estable actualizado tras verificar firma, versión y ambos paquetes.')
           PY
-
