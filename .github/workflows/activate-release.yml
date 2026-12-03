@@ -1,0 +1,66 @@
+name: Activar publicación firmada
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: canal-estable
+  cancel-in-progress: false
+jobs:
+  verify-and-activate:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_PUBLIC_MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhs2/qUexUmSuyBMF7OEs8jCK+PilWgGNW2ihILnpNOMVmCAywTqyWKfJDmXSicqHEbP0GCMYaOx5Nv8JtsOMkfVw97Yti1uTisw45+toCk7chJQgHI1YXp+df6JeOZf8lAyd/vory0V0CmchxjdBcXc0jUry0mzW9sVcxxOeT5PFeidpbAOLRTsfveYEKSsfACwzeSQIy7biAhDskjJUf2PVtNhqJNlnOgiGIq5+VBH7rkjxoqhuGpmthiwEKiN3/wn+jsqbx58eh7OJte8gs+Y0h24vGvTwzP6A6xUhw/hrGRcM0akHLNwvry0IC8SSxfHMh3Z4l2Uy25ZlUFlQxmP6lK/ZjaY75s+x03xy139yVvVJQTf5A0vQtWtKmJeDI8+rGgjW6nYQ05uljcuqPakE5oJoaES4vU5givskEpH1X+JRBBt+7s95teroRAs8sECU5NpFpEKX8ouiE+hfWcZyY2d5dmtNomR8lNZdO6TeKt3JViIapNVoAwrYtJKpAgMBAAE=: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhs2/qUexUmSuyBMF7OEs8jCK+PilWgGNW2ihILnpNOMVmCAywTqyWKfJDmXSicqHEbP0GCMYaOx5Nv8JtsOMkfVw97Yti1uTisw45+toCk7chJQgHI1YXp+df6JeOZf8lAyd/vory0V0CmchxjdBcXc0jUry0mzW9sVcxxOeT5PFeidpbAOLRTsfveYEKSsfACwzeSQIy7biAhDskjJUf2PVtNhqJNlnOgiGIq5+VBH7rkjxoqhuGpmthiwEKiN3/wn+jsqbx58eh7OJte8gs+Y0h24vGvTwzP6A6xUhw/hrGRcM0akHLNwvry0IC8SSxfHMh3Z4l2Uy25ZlUFlQxmP6lK/ZjaY75s+x03xy139yVvVJQTf5A0vQtWtKmJeDI8+rGgjW6nYQ05uljcuqPakE5oJoaES4vU5givskEpH1X+JRBBt+7s95teroRAs8sECU5NpFpEKX8ouiE+hfWcZyY2d5dmtNomR8lNZdO6TeKt3JViIapNVoAwrYtJKpAgMBAAE=
+    steps:
+      - name: Verificar firma y paquetes; activar canal
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          """GitHub release-published worker. No private key; validates before updating feed."""
+          import os,json,base64,urllib.request,urllib.error,hashlib,subprocess,tempfile,re,datetime
+          from pathlib import Path
+          REPO='andresfleites/AlisVitale-Actualizaciones'
+          PREFIX='https://github.com/'+REPO+'/releases/download/'
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          release=event['release'];tag=release['tag_name']
+          assert re.fullmatch(r'v\d{1,4}\.\d{1,4}\.\d{1,4}',tag) and not release['draft'] and not release['prerelease']
+          def public(url,limit):
+           assert url.startswith(PREFIX+tag+'/')
+           with urllib.request.urlopen(url,timeout=60) as r:
+            data=r.read(limit+1);assert len(data)<=limit;return data
+          assets=release['assets'];manifest=next(a for a in assets if a['name']=='stable.json');assert manifest['size']<=32768
+          raw=public(manifest['browser_download_url'],32768);envelope=json.loads(raw);assert envelope['schema']==1
+          payload=base64.b64decode(envelope['payload'],validate=True);signature=base64.b64decode(envelope['signature'],validate=True)
+          with tempfile.TemporaryDirectory() as t:
+           p=Path(t);(p/'payload').write_bytes(payload);(p/'signature').write_bytes(signature)
+           der=base64.b64decode(os.environ['RELEASE_PUBLIC_KEY_DER'],validate=True);(p/'key.der').write_bytes(der)
+           subprocess.run(['openssl','pkey','-pubin','-inform','DER','-in',str(p/'key.der'),'-out',str(p/'key.pem')],check=True,capture_output=True)
+           subprocess.run(['openssl','dgst','-sha256','-verify',str(p/'key.pem'),'-signature',str(p/'signature'),str(p/'payload')],check=True,capture_output=True)
+          data=json.loads(payload);assert data['version']==tag[1:] and data['channel']=='stable' and data['schema']==1
+          now=datetime.datetime.now(datetime.timezone.utc);published=datetime.datetime.fromisoformat(data['publishedAt'].replace('Z','+00:00'));expires=datetime.datetime.fromisoformat(data['expiresAt'].replace('Z','+00:00'));assert published<=now+datetime.timedelta(minutes=5) and expires>now and expires>published
+          for platform in ['windows','android']:
+           asset=data['platforms'][platform];assert asset['url'].startswith(PREFIX+tag+'/') and 0<asset['size']<=350*1024*1024 and re.fullmatch('[a-f0-9]{64}',asset['sha256'])
+           actual=next(a for a in assets if a['browser_download_url']==asset['url']);assert actual['size']==asset['size']
+           digest=hashlib.sha256();size=0
+           with urllib.request.urlopen(asset['url'],timeout=180) as stream:
+            while chunk:=stream.read(1024*1024):
+             size+=len(chunk);assert size<=asset['size'];digest.update(chunk)
+           assert size==asset['size'] and digest.hexdigest()==asset['sha256']
+          def api(method,body=None):
+           request=urllib.request.Request('https://api.github.com/repos/'+REPO+'/contents/stable.json',data=None if body is None else json.dumps(body).encode(),method=method,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+           with urllib.request.urlopen(request,timeout=30) as response:return json.load(response)
+          sha=None
+          try:
+           current=api('GET');sha=current['sha'];prior=json.loads(base64.b64decode(json.loads(base64.b64decode(current['content']))['payload']))
+           assert tuple(map(int,data['version'].split('.')))>=tuple(map(int,prior['version'].split('.'))),'Refusing older stable channel version'
+          except urllib.error.HTTPError as error:
+           if error.code!=404:raise
+          body={'message':'Publicar canal estable '+data['version'],'content':base64.b64encode(raw).decode(),'branch':'main'}
+          if sha:body['sha']=sha
+          api('PUT',body);print('Canal estable actualizado tras verificar firma, versión y ambos paquetes.')
+          PY
+
